@@ -10,6 +10,7 @@
 #include <atomic>
 #include <algorithm>
 #include <cstring>
+#include <cstdio>
 
 namespace {
 constexpr uintptr_t O_ENTITY_LIST=40977840, O_LOCAL_PAWN=39185080, O_VIEW_MATRIX=39207888;
@@ -20,6 +21,7 @@ struct Box { float x,y,w,h; int hp; char name[64]; };
 std::atomic_bool running{false}, espOn{true}, menuOn{false};
 std::mutex boxesMutex;
 std::vector<Box> boxes;
+std::thread worker;
 HANDLE processHandle{};
 DWORD gamePid{};
 HWND overlay{}, gameWindow{};
@@ -141,5 +143,5 @@ void run(){
     if(processHandle)CloseHandle(processHandle); processHandle=nullptr; running=false;
 }
 }
-extern "C" __declspec(dllexport) BOOL WINAPI StartZhorikESP(){if(running.exchange(true))return TRUE;std::thread(run).detach();return TRUE;}
-extern "C" __declspec(dllexport) void WINAPI StopZhorikESP(){running=false;for(int i=0;i<100&&overlay;i++)Sleep(10);}
+extern "C" __declspec(dllexport) BOOL WINAPI StartZhorikESP(){if(running.exchange(true))return TRUE;worker=std::thread(run);return TRUE;}
+extern "C" __declspec(dllexport) void WINAPI StopZhorikESP(){running=false;if(worker.joinable())worker.join();}
